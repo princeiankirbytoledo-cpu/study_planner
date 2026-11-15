@@ -3,6 +3,7 @@ package ph.edu.comteq.studyplaner.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +29,8 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
@@ -51,6 +52,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,12 +141,12 @@ fun ManageSubjectCard(
                 )
             }
 
-            // Three-dot options icon
+            // Delete Subject Icon
             IconButton(onClick = onOptionsClick) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = "Options",
-                    tint = Color(0xFFB0BEC5),
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Delete Subject",
+                    tint = Color(0xFFD32F2F),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -150,53 +155,36 @@ fun ManageSubjectCard(
 }
 
 /**
- * SCREEN 1: My Subjects Screen UI (Static display screen)
+ * SCREEN 1: My Subjects Screen UI
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubjectManagementScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subjects: List<SubjectItemUi> = emptyList(),
+    onAddSubjectClick: () -> Unit = { },
+    onSubjectClick: () -> Unit = { },
+    onDeleteSubject: (SubjectItemUi) -> Unit = { }
 ) {
     val headerGray = Color(0xFF424242)
     val buttonGreen = Color(0xFF2E7D32)
-    val lightPurple = Color(0xFFF0E6FF)
-    val backgroundColor = Color(0xFFF8F9FA)
 
-    // Hardcoded static sample subjects data
-    val sampleSubjects = listOf(
-        SubjectItemUi(
-            name = "Mathematics",
-            taskCount = 0,
-            icon = Icons.Default.Calculate,
-            iconBackgroundColor = lightPurple,
-            iconTint = Color(0xFF7C4DFF)
-        ),
-        SubjectItemUi(
-            name = "Science",
-            taskCount = 0,
-            icon = Icons.Default.Science,
-            iconBackgroundColor = Color(0xFFE8F5E9),
-            iconTint = Color(0xFF2E7D32)
-        ),
-        SubjectItemUi(
-            name = "English",
-            taskCount = 0,
-            icon = Icons.AutoMirrored.Filled.MenuBook,
-            iconBackgroundColor = Color(0xFFFFF3E0),
-            iconTint = Color(0xFFEF6C00)
-        ),
-        SubjectItemUi(
-            name = "Programming",
-            taskCount = 0,
-            icon = Icons.Default.Code,
-            iconBackgroundColor = Color(0xFFE3F2FD),
-            iconTint = Color(0xFF1565C0)
+    var subjectToDelete by remember { mutableStateOf<SubjectItemUi?>(null) }
+
+    // Show Delete Subject Dialog when subjectToDelete is set
+    if (subjectToDelete != null) {
+        DeleteSubjectDialog(
+            onDismissRequest = { subjectToDelete = null },
+            onConfirmDelete = {
+                subjectToDelete?.let { onDeleteSubject(it) }
+                subjectToDelete = null
+            }
         )
-    )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = backgroundColor,
+        containerColor = Color(0xFFF8F9FA),
         topBar = {
             TopAppBar(
                 title = {
@@ -240,20 +228,20 @@ fun SubjectManagementScreen(
                 .padding(innerPadding),
             contentPadding = PaddingValues(vertical = 16.dp)
         ) {
-            // Static Subject Cards List
-            items(sampleSubjects) { subject ->
+            // Subject Cards List
+            items(subjects, key = { it.name }) { subject ->
                 ManageSubjectCard(
                     subject = subject,
-                    onClick = { },
-                    onOptionsClick = { }
+                    onClick = onSubjectClick,
+                    onOptionsClick = { subjectToDelete = subject }
                 )
             }
 
-            // Static Add Subject Button
+            // Add Subject Button
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { },
+                    onClick = onAddSubjectClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
@@ -289,7 +277,8 @@ fun SubjectManagementScreen(
 fun SubjectFormScreen(
     modifier: Modifier = Modifier,
     isEditMode: Boolean = false,
-    onBackClick: () -> Unit = { }
+    onBackClick: () -> Unit = { },
+    onSaveSubject: (SubjectItemUi) -> Unit = { }
 ) {
     val headerGray = Color(0xFF424242)
     val purpleAccent = Color(0xFF6552A3)
@@ -297,9 +286,10 @@ fun SubjectFormScreen(
     val backgroundColor = Color(0xFFF8F9FA)
 
     // Form Field Values depending on Mode
-    val nameValue = if (isEditMode) "Programming" else ""
-    val descriptionValue = if (isEditMode) "Coding and software development." else ""
-    val charCount = if (isEditMode) "${descriptionValue.length}/100" else "0/100"
+    var nameText by remember { mutableStateOf(if (isEditMode) "Programming" else "") }
+    var descriptionText by remember { mutableStateOf(if (isEditMode) "Coding and software development." else "") }
+
+    val charCount = "${descriptionText.length}/100"
     val screenTitle = if (isEditMode) "Edit Subject" else "Add Subject"
 
     // Fixed Icon choices (8 icons)
@@ -315,7 +305,7 @@ fun SubjectFormScreen(
     )
 
     // In Edit mode, "Code" icon is selected (index 3). In Add mode, default first icon is selected (index 0).
-    val selectedIconIndex = if (isEditMode) 3 else 0
+    var selectedIconIndex by remember { mutableStateOf(if (isEditMode) 3 else 0) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -355,8 +345,8 @@ fun SubjectFormScreen(
             // 1. Subject Name
             FormLabel(text = "Subject Name *")
             OutlinedTextField(
-                value = nameValue,
-                onValueChange = { },
+                value = nameText,
+                onValueChange = { nameText = it },
                 placeholder = { Text("Enter subject name", color = Color.Gray) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -397,7 +387,8 @@ fun SubjectFormScreen(
                                     color = if (isSelected) purpleAccent else Color(0xFFE0E0E0)
                                 ),
                                 shape = RoundedCornerShape(12.dp)
-                            ),
+                            )
+                            .clickable { selectedIconIndex = index },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -415,8 +406,8 @@ fun SubjectFormScreen(
             // 3. Description (optional)
             FormLabel(text = "Description (optional)")
             OutlinedTextField(
-                value = descriptionValue,
-                onValueChange = { },
+                value = descriptionText,
+                onValueChange = { descriptionText = it },
                 placeholder = { Text("Add a short description...", color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -440,9 +431,19 @@ fun SubjectFormScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // 4. Save Subject Button (Does nothing when clicked)
+            // 4. Save Subject Button
             Button(
-                onClick = { },
+                onClick = {
+                    val newSubject = SubjectItemUi(
+                        name = nameText.ifBlank { "New Subject" },
+                        taskCount = 0,
+                        icon = availableIcons[selectedIconIndex],
+                        iconBackgroundColor = Color(0xFFF0E6FF),
+                        iconTint = Color(0xFF7C4DFF)
+                    )
+                    onSaveSubject(newSubject)
+                    onBackClick()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -463,7 +464,7 @@ fun SubjectFormScreen(
 }
 
 /**
- * DELETE SUBJECT DIALOG (Preview only)
+ * DELETE SUBJECT DIALOG
  */
 @Composable
 fun DeleteSubjectDialog(
@@ -483,7 +484,7 @@ fun DeleteSubjectDialog(
         },
         text = {
             Text(
-                text = "This subject has 5 tasks. Deleting it may affect those tasks. This action cannot be undone.",
+                text = "This action cannot be undone.",
                 color = Color.Gray
             )
         },

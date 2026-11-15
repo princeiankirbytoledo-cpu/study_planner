@@ -1,6 +1,11 @@
 package ph.edu.comteq.studyplaner.ui.navigation
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,6 +22,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ph.edu.comteq.studyplaner.ui.screens.HomeScreen
 import ph.edu.comteq.studyplaner.ui.screens.SubjectFormScreen
+import ph.edu.comteq.studyplaner.ui.screens.SubjectItemUi
 import ph.edu.comteq.studyplaner.ui.screens.SubjectManagementScreen
 import ph.edu.comteq.studyplaner.ui.screens.TaskFormScreen
 import ph.edu.comteq.studyplaner.ui.screens.TaskItemUi
@@ -31,6 +38,15 @@ fun AppNavigation() {
     val tasksList = remember { mutableStateListOf<TaskItemUi>() }
     var selectedTaskToEdit by remember { mutableStateOf<TaskItemUi?>(null) }
     var activeSubjectFilter by remember { mutableStateOf<String?>(null) }
+
+    // Shared Subjects State across screens
+    val defaultSubjects = listOf(
+        SubjectItemUi("Mathematics", 0, Icons.Default.Calculate, Color(0xFFF0E6FF), Color(0xFF7C4DFF)),
+        SubjectItemUi("Science", 0, Icons.Default.Science, Color(0xFFE8F5E9), Color(0xFF2E7D32)),
+        SubjectItemUi("English", 0, Icons.AutoMirrored.Filled.MenuBook, Color(0xFFFFF3E0), Color(0xFFEF6C00)),
+        SubjectItemUi("Programming", 0, Icons.Default.Code, Color(0xFFE3F2FD), Color(0xFF1565C0))
+    )
+    val subjectsList = remember { mutableStateListOf<SubjectItemUi>().apply { addAll(defaultSubjects) } }
 
     val topLevelRoutes = listOf(Routes.HOME, Routes.TASKS, Routes.SUBJECTS)
     val showBottomBar = currentRoute in topLevelRoutes
@@ -64,6 +80,7 @@ fun AppNavigation() {
             composable(Routes.HOME) {
                 HomeScreen(
                     tasks = tasksList,
+                    subjects = subjectsList,
                     onSubjectClick = { subjectName ->
                         activeSubjectFilter = subjectName
                         navController.navigate(Routes.TASKS)
@@ -82,6 +99,9 @@ fun AppNavigation() {
                         selectedTaskToEdit = task
                         navController.navigate(Routes.EDIT_TASK)
                     },
+                    onDeleteTask = { taskToDelete ->
+                        tasksList.remove(taskToDelete)
+                    },
                     onBackClick = {
                         activeSubjectFilter = null
                         navController.popBackStack()
@@ -89,13 +109,21 @@ fun AppNavigation() {
                 )
             }
             composable(Routes.SUBJECTS) {
-                SubjectManagementScreen()
+                SubjectManagementScreen(
+                    subjects = subjectsList,
+                    onAddSubjectClick = { navController.navigate(Routes.ADD_SUBJECT) },
+                    onSubjectClick = { navController.navigate(Routes.EDIT_SUBJECT) },
+                    onDeleteSubject = { subjectToDelete ->
+                        subjectsList.remove(subjectToDelete)
+                    }
+                )
             }
             composable(Routes.ADD_TASK) {
                 TaskFormScreen(
                     isEditMode = false,
                     initialTask = null,
                     defaultSubject = activeSubjectFilter,
+                    availableSubjects = subjectsList.map { it.name },
                     onBackClick = { navController.popBackStack() },
                     onSaveTask = { newTask ->
                         tasksList.add(newTask)
@@ -107,6 +135,7 @@ fun AppNavigation() {
                     isEditMode = true,
                     initialTask = selectedTaskToEdit,
                     defaultSubject = activeSubjectFilter,
+                    availableSubjects = subjectsList.map { it.name },
                     onBackClick = { navController.popBackStack() },
                     onSaveTask = { updatedTask ->
                         selectedTaskToEdit?.let { oldTask ->
@@ -115,13 +144,21 @@ fun AppNavigation() {
                                 tasksList[index] = updatedTask
                             }
                         }
+                    },
+                    onDeleteTask = {
+                        selectedTaskToEdit?.let { taskToDelete ->
+                            tasksList.remove(taskToDelete)
+                        }
                     }
                 )
             }
             composable(Routes.ADD_SUBJECT) {
                 SubjectFormScreen(
                     isEditMode = false,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onSaveSubject = { newSubject ->
+                        subjectsList.add(newSubject)
+                    }
                 )
             }
             composable(Routes.EDIT_SUBJECT) {

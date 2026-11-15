@@ -35,7 +35,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,18 +56,18 @@ private fun getGreetingMessage(): String {
     }
 }
 
-data class HomeSubjectItem(
-    val id: String,
-    val name: String,
-    val icon: ImageVector,
-    val iconBackgroundColor: Color,
-    val iconTint: Color
+private val defaultSampleSubjects = listOf(
+    SubjectItemUi("Mathematics", 0, Icons.Default.Calculate, Color(0xFFF0E6FF), Color(0xFF7C4DFF)),
+    SubjectItemUi("Science", 0, Icons.Default.Science, Color(0xFFE8F5E9), Color(0xFF2E7D32)),
+    SubjectItemUi("English", 0, Icons.AutoMirrored.Filled.MenuBook, Color(0xFFFFF3E0), Color(0xFFEF6C00)),
+    SubjectItemUi("Programming", 0, Icons.Default.Code, Color(0xFFE3F2FD), Color(0xFF1565C0))
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     tasks: List<TaskItemUi> = emptyList(),
+    subjects: List<SubjectItemUi> = emptyList(),
     onSubjectClick: (String) -> Unit = { }
 ) {
     val context = LocalContext.current
@@ -79,14 +78,7 @@ fun HomeScreen(
     // Dynamic Greeting Function based on time of day
     val greetingText = remember { getGreetingMessage() }
 
-    // Initial list of subjects
-    val initialSubjects = listOf(
-        HomeSubjectItem("1", "Mathematics", Icons.Default.Calculate, Color(0xFFF0E6FF), Color(0xFF7C4DFF)),
-        HomeSubjectItem("2", "Science", Icons.Default.Science, Color(0xFFE8F5E9), Color(0xFF2E7D32)),
-        HomeSubjectItem("3", "English", Icons.AutoMirrored.Filled.MenuBook, Color(0xFFFFF3E0), Color(0xFFEF6C00)),
-        HomeSubjectItem("4", "Programming", Icons.Default.Code, Color(0xFFE3F2FD), Color(0xFF1565C0))
-    )
-    val subjectsList = remember { initialSubjects.toMutableStateList() }
+    val displaySubjects = if (subjects.isNotEmpty()) subjects else defaultSampleSubjects
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -162,7 +154,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Here are your subjects (${subjectsList.size})",
+                        text = "Here are your subjects (${displaySubjects.size})",
                         fontSize = 15.sp,
                         color = Color.Gray
                     )
@@ -171,7 +163,7 @@ fun HomeScreen(
             }
 
             // Subject Cards List (Task count computed dynamically from shared tasks list)
-            items(subjectsList, key = { it.id }) { subject ->
+            items(displaySubjects, key = { it.name }) { subject ->
                 val dynamicCount = tasks.count { it.subject.equals(subject.name, ignoreCase = true) }
 
                 SubjectCard(

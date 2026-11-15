@@ -203,13 +203,18 @@ fun TaskFormScreen(
     isEditMode: Boolean = false,
     initialTask: TaskItemUi? = null,
     defaultSubject: String? = null,
+    availableSubjects: List<String> = listOf("Mathematics", "Science", "English", "Programming"),
     onBackClick: () -> Unit = { },
-    onSaveTask: (TaskItemUi) -> Unit = { }
+    onSaveTask: (TaskItemUi) -> Unit = { },
+    onDeleteTask: () -> Unit = { }
 ) {
     val darkNavy = Color(0xFF0D0D5C)
     val headerGray = Color(0xFF424242)
     val purpleAccent = Color(0xFF6552A3)
     val backgroundColor = Color(0xFFF8F9FA)
+
+    // Delete dialog visibility state
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     // Interactive Form Field States initialized from initialTask or defaultSubject
     var titleText by remember(initialTask, isEditMode) {
@@ -220,7 +225,7 @@ fun TaskFormScreen(
             initialTask?.subject
                 ?: if (!defaultSubject.isNullOrBlank()) defaultSubject
                 else if (isEditMode) "Programming"
-                else "Mathematics"
+                else availableSubjects.firstOrNull() ?: "Mathematics"
         )
     }
     var dueDateText by remember(initialTask, isEditMode) {
@@ -234,10 +239,21 @@ fun TaskFormScreen(
     }
 
     var isSubjectDropdownExpanded by remember { mutableStateOf(false) }
-    val subjectsList = listOf("Mathematics", "Science", "English", "Programming")
+    val subjectsList = if (availableSubjects.isNotEmpty()) availableSubjects else listOf("Mathematics", "Science", "English", "Programming")
 
     val charCount = "${notesText.length}/200"
     val screenTitle = if (isEditMode) "Edit Task" else "Add Task"
+
+    if (showDeleteDialog) {
+        DeleteConfirmationDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            onConfirmDelete = {
+                showDeleteDialog = false
+                onDeleteTask()
+                onBackClick()
+            }
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -430,7 +446,7 @@ fun TaskFormScreen(
             if (isEditMode) {
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
-                    onClick = onBackClick,
+                    onClick = { showDeleteDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),

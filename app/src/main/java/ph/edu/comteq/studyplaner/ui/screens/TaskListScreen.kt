@@ -21,6 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.School
@@ -43,6 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -97,7 +103,8 @@ fun PriorityPill(
 fun TaskCard(
     task: TaskItemUi,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = { }
+    onClick: () -> Unit = { },
+    onDeleteClick: () -> Unit = { }
 ) {
     val darkNavy = Color(0xFF0D0D5C)
     val purpleAccent = Color(0xFF6552A3)
@@ -179,6 +186,17 @@ fun TaskCard(
                     )
                     PriorityPill(priority = task.priority)
                 }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Delete Task Button
+            IconButton(onClick = onDeleteClick) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Delete Task",
+                    tint = Color(0xFFD32F2F)
+                )
             }
         }
     }
@@ -270,6 +288,7 @@ fun TaskListScreen(
     selectedSubjectFilter: String? = null,
     onMoreClick: () -> Unit = { },
     onTaskClick: (TaskItemUi) -> Unit = { },
+    onDeleteTask: (TaskItemUi) -> Unit = { },
     onBackClick: () -> Unit = { }
 ) {
     val darkNavy = Color(0xFF0D0D5C)
@@ -278,11 +297,26 @@ fun TaskListScreen(
     val buttonGreen = Color(0xFF2E7D32)
     val backgroundColor = Color(0xFFF8F9FA)
 
-    // Filter tasks by selected subject if active
-    val displayedTasks = if (!selectedSubjectFilter.isNullOrBlank()) {
-        tasks.filter { it.subject.equals(selectedSubjectFilter, ignoreCase = true) }
-    } else {
-        tasks
+    // Interactive Search & Filter Chip States
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedStatusFilter by remember { mutableStateOf("All") }
+
+    // Filter tasks by Subject + Search Query + Status Chip
+    val displayedTasks = tasks.filter { task ->
+        val matchesSubject = selectedSubjectFilter.isNullOrBlank() ||
+                task.subject.equals(selectedSubjectFilter, ignoreCase = true)
+
+        val matchesSearch = searchQuery.isBlank() ||
+                task.title.contains(searchQuery, ignoreCase = true) ||
+                task.subject.contains(searchQuery, ignoreCase = true)
+
+        val matchesStatus = when (selectedStatusFilter) {
+            "Pending" -> !task.isCompleted
+            "Completed" -> task.isCompleted
+            else -> true
+        }
+
+        matchesSubject && matchesSearch && matchesStatus
     }
 
     val pageTitle = if (!selectedSubjectFilter.isNullOrBlank()) {
@@ -349,119 +383,112 @@ fun TaskListScreen(
             )
         }
     ) { innerPadding ->
-        if (displayedTasks.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                EmptyTasksState(
-                    subjectFilter = selectedSubjectFilter,
-                    onAddTaskClick = onMoreClick
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(vertical = 12.dp)
+        ) {
+            // Search Field
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            text = "Search tasks by title...",
+                            color = Color.Gray,
+                            fontSize = 14.sp
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search Icon",
+                            tint = Color.Gray
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Clear Search",
+                                    tint = Color.Gray
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = Color(0xFFD1C4E9),
+                        focusedBorderColor = purpleAccent,
+                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = Color.White
+                    ),
+                    singleLine = true
                 )
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(vertical = 12.dp)
-            ) {
-                // Search Field
-                item {
-                    OutlinedTextField(
-                        value = "",
-                        onValueChange = { },
-                        placeholder = {
-                            Text(
-                                text = "Search tasks by title...",
-                                color = Color.Gray,
-                                fontSize = 14.sp
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search Icon",
-                                tint = Color.Gray
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color(0xFFD1C4E9),
-                            focusedBorderColor = purpleAccent,
-                            unfocusedContainerColor = Color.White,
-                            focusedContainerColor = Color.White
-                        ),
-                        singleLine = true
-                    )
-                }
 
-                // Filter Chips Row
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 8.dp)
-                    ) {
+            // Filter Chips Row
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                ) {
+                    listOf("All", "Pending", "Completed").forEach { filterLabel ->
+                        val isSelected = selectedStatusFilter == filterLabel
                         FilterChip(
-                            selected = true,
-                            onClick = { },
-                            label = { Text("All", fontWeight = FontWeight.Bold) },
+                            selected = isSelected,
+                            onClick = { selectedStatusFilter = filterLabel },
+                            label = {
+                                Text(
+                                    text = filterLabel,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = purpleAccent,
-                                selectedLabelColor = Color.White
-                            ),
-                            border = null,
-                            shape = RoundedCornerShape(20.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        FilterChip(
-                            selected = false,
-                            onClick = { },
-                            label = { Text("Pending") },
-                            colors = FilterChipDefaults.filterChipColors(
+                                selectedLabelColor = Color.White,
                                 containerColor = Color(0xFFF3E5F5),
                                 labelColor = darkNavy
                             ),
-                            border = FilterChipDefaults.filterChipBorder(
+                            border = if (isSelected) null else FilterChipDefaults.filterChipBorder(
                                 borderColor = Color(0xFFE1BEE7),
                                 enabled = true,
                                 selected = false
                             ),
                             shape = RoundedCornerShape(20.dp)
                         )
-
                         Spacer(modifier = Modifier.width(8.dp))
+                    }
+                }
+            }
 
-                        FilterChip(
-                            selected = false,
-                            onClick = { },
-                            label = { Text("Completed") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = Color(0xFFF3E5F5),
-                                labelColor = darkNavy
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                borderColor = Color(0xFFE1BEE7),
-                                enabled = true,
-                                selected = false
-                            ),
-                            shape = RoundedCornerShape(20.dp)
+            if (displayedTasks.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(350.dp)
+                    ) {
+                        EmptyTasksState(
+                            subjectFilter = selectedSubjectFilter,
+                            onAddTaskClick = onMoreClick
                         )
                     }
                 }
-
+            } else {
                 // Task Cards List
                 items(displayedTasks) { task ->
                     TaskCard(
                         task = task,
-                        onClick = { onTaskClick(task) }
+                        onClick = { onTaskClick(task) },
+                        onDeleteClick = { onDeleteTask(task) }
                     )
                 }
 
