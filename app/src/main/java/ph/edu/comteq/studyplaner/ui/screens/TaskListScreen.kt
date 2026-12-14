@@ -2,6 +2,7 @@ package ph.edu.comteq.studyplaner.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +16,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -104,6 +112,7 @@ fun TaskCard(
     task: TaskItemUi,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = { },
+    onToggleCompletion: () -> Unit = { },
     onDeleteClick: () -> Unit = { }
 ) {
     val darkNavy = Color(0xFF0D0D5C)
@@ -125,10 +134,10 @@ fun TaskCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Checkbox
+            // Checkbox (Interactive - toggles task completion)
             Checkbox(
                 checked = task.isCompleted,
-                onCheckedChange = { },
+                onCheckedChange = { onToggleCompletion() },
                 colors = CheckboxDefaults.colors(
                     checkedColor = purpleAccent,
                     uncheckedColor = purpleAccent,
@@ -163,7 +172,7 @@ fun TaskCard(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Due date and Priority Pill
+                // Due date (Only display Priority status badge for High level tasks)
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -179,12 +188,14 @@ fun TaskCard(
                         fontSize = 12.sp,
                         color = Color.Gray
                     )
-                    Text(
-                        text = " • ",
-                        fontSize = 12.sp,
-                        color = Color.Gray
-                    )
-                    PriorityPill(priority = task.priority)
+                    if (task.priority.equals("High", ignoreCase = true)) {
+                        Text(
+                            text = " • ",
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
+                        PriorityPill(priority = task.priority)
+                    }
                 }
             }
 
@@ -277,6 +288,90 @@ fun EmptyTasksState(
     }
 }
 
+private val defaultSampleSubjects = listOf(
+    SubjectItemUi("Mathematics", 0, Icons.Default.Calculate, Color(0xFFF0E6FF), Color(0xFF7C4DFF)),
+    SubjectItemUi("Science", 0, Icons.Default.Science, Color(0xFFE8F5E9), Color(0xFF2E7D32)),
+    SubjectItemUi("English", 0, Icons.AutoMirrored.Filled.MenuBook, Color(0xFFFFF3E0), Color(0xFFEF6C00)),
+    SubjectItemUi("Programming", 0, Icons.Default.Code, Color(0xFFE3F2FD), Color(0xFF1565C0))
+)
+
+/**
+ * Reusable Subject Filter Card Box Composable
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubjectFilterCard(
+    subjectName: String,
+    icon: ImageVector,
+    taskCount: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val darkNavy = Color(0xFF0D0D5C)
+    val purpleAccent = Color(0xFF6552A3)
+    val lightPurple = Color(0xFFF0E6FF)
+
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) purpleAccent else Color.White
+        ),
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = if (isSelected) purpleAccent else Color(0xFFE0E0E0)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(
+                        color = if (isSelected) Color.White.copy(alpha = 0.25f) else lightPurple,
+                        shape = RoundedCornerShape(10.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = subjectName,
+                    tint = if (isSelected) Color.White else purpleAccent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = subjectName,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSelected) Color.White else darkNavy
+                )
+                Text(
+                    text = "$taskCount tasks",
+                    fontSize = 11.sp,
+                    color = if (isSelected) Color.White.copy(alpha = 0.85f) else Color.Gray
+                )
+            }
+        }
+    }
+}
+
+private fun getPriorityWeight(priority: String): Int {
+    return when (priority.lowercase()) {
+        "high" -> 1
+        "medium" -> 2
+        "low" -> 3
+        else -> 4
+    }
+}
+
 /**
  * Main Task List Screen UI Composable
  */
@@ -285,11 +380,15 @@ fun EmptyTasksState(
 fun TaskListScreen(
     modifier: Modifier = Modifier,
     tasks: List<TaskItemUi> = emptyList(),
+    subjects: List<SubjectItemUi> = emptyList(),
     selectedSubjectFilter: String? = null,
+    onSubjectFilterSelect: (String?) -> Unit = { },
+    onToggleTaskCompletion: (TaskItemUi) -> Unit = { },
     onMoreClick: () -> Unit = { },
     onTaskClick: (TaskItemUi) -> Unit = { },
     onDeleteTask: (TaskItemUi) -> Unit = { },
-    onBackClick: () -> Unit = { }
+    onBackClick: () -> Unit = { },
+    onHomeClick: () -> Unit = { }
 ) {
     val darkNavy = Color(0xFF0D0D5C)
     val headerGray = Color(0xFF424242)
@@ -297,30 +396,40 @@ fun TaskListScreen(
     val buttonGreen = Color(0xFF2E7D32)
     val backgroundColor = Color(0xFFF8F9FA)
 
-    // Interactive Search & Filter Chip States
+    // Interactive Subject Filter state synced with parent parameter
+    var currentSubjectFilter by remember(selectedSubjectFilter) { mutableStateOf(selectedSubjectFilter) }
+
+    // Interactive Search & Status Filter States
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatusFilter by remember { mutableStateOf("All") }
 
-    // Filter tasks by Subject + Search Query + Status Chip
-    val displayedTasks = tasks.filter { task ->
-        val matchesSubject = selectedSubjectFilter.isNullOrBlank() ||
-                task.subject.equals(selectedSubjectFilter, ignoreCase = true)
+    val displaySubjects = if (subjects.isNotEmpty()) subjects else defaultSampleSubjects
 
-        val matchesSearch = searchQuery.isBlank() ||
-                task.title.contains(searchQuery, ignoreCase = true) ||
-                task.subject.contains(searchQuery, ignoreCase = true)
+    // Filter tasks by Subject + Search Query + Status Chip (All / Pending / Completed) and automatically sort High level tasks to top
+    val displayedTasks = tasks
+        .filter { task ->
+            val matchesSubject = currentSubjectFilter.isNullOrBlank() ||
+                    task.subject.equals(currentSubjectFilter, ignoreCase = true)
 
-        val matchesStatus = when (selectedStatusFilter) {
-            "Pending" -> !task.isCompleted
-            "Completed" -> task.isCompleted
-            else -> true
+            val matchesSearch = searchQuery.isBlank() ||
+                    task.title.contains(searchQuery, ignoreCase = true) ||
+                    task.subject.contains(searchQuery, ignoreCase = true)
+
+            val matchesStatus = when (selectedStatusFilter) {
+                "Pending" -> !task.isCompleted
+                "Completed" -> task.isCompleted
+                else -> true
+            }
+
+            matchesSubject && matchesSearch && matchesStatus
         }
+        .sortedWith(
+            compareBy<TaskItemUi> { if (it.priority.equals("High", ignoreCase = true)) 0 else 1 }
+                .thenBy { getPriorityWeight(it.priority) }
+        )
 
-        matchesSubject && matchesSearch && matchesStatus
-    }
-
-    val pageTitle = if (!selectedSubjectFilter.isNullOrBlank()) {
-        "$selectedSubjectFilter Tasks"
+    val pageTitle = if (!currentSubjectFilter.isNullOrBlank()) {
+        "$currentSubjectFilter Tasks"
     } else {
         "Study Planner"
     }
@@ -332,7 +441,8 @@ fun TaskListScreen(
             TopAppBar(
                 title = {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { onHomeClick() }
                     ) {
                         Box(
                             modifier = Modifier
@@ -345,7 +455,7 @@ fun TaskListScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.School,
-                                contentDescription = "Graduation Cap",
+                                contentDescription = "Go to Home",
                                 tint = Color.White,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -433,7 +543,63 @@ fun TaskListScreen(
                 )
             }
 
-            // Filter Chips Row
+            // Subject Filter Cards Section
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "Filter by Subject",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = darkNavy,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                    )
+
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    ) {
+                        // "All Subjects" Card Box
+                        item {
+                            val isAllSelected = currentSubjectFilter.isNullOrBlank()
+                            SubjectFilterCard(
+                                subjectName = "All",
+                                icon = Icons.Default.Folder,
+                                taskCount = tasks.size,
+                                isSelected = isAllSelected,
+                                onClick = {
+                                    currentSubjectFilter = null
+                                    onSubjectFilterSelect(null)
+                                }
+                            )
+                        }
+
+                        // Individual Subject Card Boxes
+                        items(displaySubjects, key = { it.name }) { subject ->
+                            val isSelected = currentSubjectFilter.equals(subject.name, ignoreCase = true)
+                            val subjectTaskCount = tasks.count { it.subject.equals(subject.name, ignoreCase = true) }
+
+                            SubjectFilterCard(
+                                subjectName = subject.name,
+                                icon = subject.icon,
+                                taskCount = subjectTaskCount,
+                                isSelected = isSelected,
+                                onClick = {
+                                    val newFilter = if (isSelected) null else subject.name
+                                    currentSubjectFilter = newFilter
+                                    onSubjectFilterSelect(newFilter)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Status Filter Chips Section (All, Pending, Completed)
             item {
                 Row(
                     modifier = Modifier
@@ -488,6 +654,7 @@ fun TaskListScreen(
                     TaskCard(
                         task = task,
                         onClick = { onTaskClick(task) },
+                        onToggleCompletion = { onToggleTaskCompletion(task) },
                         onDeleteClick = { onDeleteTask(task) }
                     )
                 }

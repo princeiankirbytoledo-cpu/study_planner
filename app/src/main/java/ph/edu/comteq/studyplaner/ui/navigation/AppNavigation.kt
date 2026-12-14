@@ -51,21 +51,35 @@ fun AppNavigation() {
     val topLevelRoutes = listOf(Routes.HOME, Routes.TASKS, Routes.SUBJECTS)
     val showBottomBar = currentRoute in topLevelRoutes
 
+    val navigateToHome = {
+        activeSubjectFilter = null
+        navController.navigate(Routes.HOME) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                inclusive = false
+            }
+            launchSingleTop = true
+        }
+    }
+
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
                 AppBottomBar(
                     currentRoute = currentRoute,
                     onItemClick = { route ->
-                        if (route == Routes.TASKS) {
-                            activeSubjectFilter = null
-                        }
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                        if (route == Routes.HOME) {
+                            navigateToHome()
+                        } else {
+                            if (route == Routes.TASKS) {
+                                activeSubjectFilter = null
                             }
-                            launchSingleTop = true
-                            restoreState = true
+                            navController.navigate(route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     }
                 )
@@ -90,7 +104,17 @@ fun AppNavigation() {
             composable(Routes.TASKS) {
                 TaskListScreen(
                     tasks = tasksList,
+                    subjects = subjectsList,
                     selectedSubjectFilter = activeSubjectFilter,
+                    onSubjectFilterSelect = { newFilter ->
+                        activeSubjectFilter = newFilter
+                    },
+                    onToggleTaskCompletion = { taskToToggle ->
+                        val index = tasksList.indexOf(taskToToggle)
+                        if (index != -1) {
+                            tasksList[index] = taskToToggle.copy(isCompleted = !taskToToggle.isCompleted)
+                        }
+                    },
                     onMoreClick = {
                         selectedTaskToEdit = null
                         navController.navigate(Routes.ADD_TASK)
@@ -105,7 +129,8 @@ fun AppNavigation() {
                     onBackClick = {
                         activeSubjectFilter = null
                         navController.popBackStack()
-                    }
+                    },
+                    onHomeClick = navigateToHome
                 )
             }
             composable(Routes.SUBJECTS) {
@@ -115,7 +140,8 @@ fun AppNavigation() {
                     onSubjectClick = { navController.navigate(Routes.EDIT_SUBJECT) },
                     onDeleteSubject = { subjectToDelete ->
                         subjectsList.remove(subjectToDelete)
-                    }
+                    },
+                    onHomeClick = navigateToHome
                 )
             }
             composable(Routes.ADD_TASK) {

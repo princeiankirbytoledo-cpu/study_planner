@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.AlertDialog
@@ -74,11 +73,13 @@ fun FormLabel(text: String) {
 @Composable
 fun PrioritySelector(
     modifier: Modifier = Modifier,
-    selectedPriority: String = "Medium",
+    selectedPriority: String = "High",
     onPrioritySelected: (String) -> Unit = { }
 ) {
     val priorities = listOf("Low", "Medium", "High")
-    val selectedGray = Color(0xFF424242)
+    val selectedHigh = Color(0xFFD32F2F)
+    val selectedMedium = Color(0xFFEF6C00)
+    val selectedLow = Color(0xFF2E7D32)
     val unselectedBg = Color(0xFFEEEEEE)
     val unselectedBorder = Color(0xFFE0E0E0)
     val darkNavy = Color(0xFF0D0D5C)
@@ -89,18 +90,24 @@ fun PrioritySelector(
     ) {
         priorities.forEach { priority ->
             val isSelected = priority.equals(selectedPriority, ignoreCase = true)
+            val selectedBg = when (priority) {
+                "High" -> selectedHigh
+                "Medium" -> selectedMedium
+                else -> selectedLow
+            }
+
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(44.dp)
                     .background(
-                        color = if (isSelected) selectedGray else unselectedBg,
+                        color = if (isSelected) selectedBg else unselectedBg,
                         shape = RoundedCornerShape(22.dp)
                     )
                     .border(
                         border = BorderStroke(
                             width = 1.dp,
-                            color = if (isSelected) selectedGray else unselectedBorder
+                            color = if (isSelected) selectedBg else unselectedBorder
                         ),
                         shape = RoundedCornerShape(22.dp)
                     )
@@ -232,14 +239,14 @@ fun TaskFormScreen(
         mutableStateOf(initialTask?.dueDate ?: if (isEditMode) "May 24, 2025" else "May 28, 2025")
     }
     var selectedPriority by remember(initialTask, isEditMode) {
-        mutableStateOf(initialTask?.priority ?: if (isEditMode) "High" else "Medium")
+        mutableStateOf(initialTask?.priority ?: "High")
     }
     var notesText by remember(initialTask, isEditMode) {
         mutableStateOf(if (isEditMode) "Complete the home and task screens." else "")
     }
-
-    var isSubjectDropdownExpanded by remember { mutableStateOf(false) }
-    val subjectsList = if (availableSubjects.isNotEmpty()) availableSubjects else listOf("Mathematics", "Science", "English", "Programming")
+    var isTitleError by remember { mutableStateOf(false) }
+    var isSubjectError by remember { mutableStateOf(false) }
+    var isDueDateError by remember { mutableStateOf(false) }
 
     val charCount = "${notesText.length}/200"
     val screenTitle = if (isEditMode) "Edit Task" else "Add Task"
@@ -294,65 +301,68 @@ fun TaskFormScreen(
             FormLabel(text = "Task Title *")
             OutlinedTextField(
                 value = titleText,
-                onValueChange = { titleText = it },
+                onValueChange = {
+                    titleText = it
+                    if (it.isNotBlank()) {
+                        isTitleError = false
+                    }
+                },
                 placeholder = { Text("Enter task title", color = Color.Gray) },
+                isError = isTitleError,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Color(0xFFD1C4E9),
-                    focusedBorderColor = purpleAccent,
+                    unfocusedBorderColor = if (isTitleError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
+                    focusedBorderColor = if (isTitleError) Color(0xFFD32F2F) else purpleAccent,
+                    errorBorderColor = Color(0xFFD32F2F),
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White
                 ),
                 singleLine = true
             )
+            if (isTitleError) {
+                Text(
+                    text = "Task title is required",
+                    color = Color(0xFFD32F2F),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 2. Subject Dropdown Field
+            // 2. Subject Field (Text Input)
             FormLabel(text = "Subject *")
-            Box(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = subjectText,
-                    onValueChange = { },
-                    placeholder = { Text("Select subject", color = Color.Gray) },
-                    trailingIcon = {
-                        IconButton(onClick = { isSubjectDropdownExpanded = true }) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = "Select subject",
-                                tint = darkNavy
-                            )
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { isSubjectDropdownExpanded = true },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = Color(0xFFD1C4E9),
-                        focusedBorderColor = purpleAccent,
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
-                    ),
-                    readOnly = true,
-                    singleLine = true
-                )
-
-                DropdownMenu(
-                    expanded = isSubjectDropdownExpanded,
-                    onDismissRequest = { isSubjectDropdownExpanded = false }
-                ) {
-                    subjectsList.forEach { subj ->
-                        DropdownMenuItem(
-                            text = { Text(subj) },
-                            onClick = {
-                                subjectText = subj
-                                isSubjectDropdownExpanded = false
-                            }
-                        )
+            OutlinedTextField(
+                value = subjectText,
+                onValueChange = {
+                    subjectText = it
+                    if (it.isNotBlank()) {
+                        isSubjectError = false
                     }
-                }
+                },
+                placeholder = { Text("Enter subject name (e.g. Mathematics)", color = Color.Gray) },
+                isError = isSubjectError,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = if (isSubjectError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
+                    focusedBorderColor = if (isSubjectError) Color(0xFFD32F2F) else purpleAccent,
+                    errorBorderColor = Color(0xFFD32F2F),
+                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = Color.White
+                ),
+                singleLine = true
+            )
+            if (isSubjectError) {
+                Text(
+                    text = "Subject is required",
+                    color = Color(0xFFD32F2F),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -361,18 +371,34 @@ fun TaskFormScreen(
             FormLabel(text = "Due Date *")
             OutlinedTextField(
                 value = dueDateText,
-                onValueChange = { dueDateText = it },
+                onValueChange = {
+                    dueDateText = it
+                    if (it.isNotBlank()) {
+                        isDueDateError = false
+                    }
+                },
                 placeholder = { Text("Enter due date (e.g. May 24, 2025)", color = Color.Gray) },
+                isError = isDueDateError,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Color(0xFFD1C4E9),
-                    focusedBorderColor = purpleAccent,
+                    unfocusedBorderColor = if (isDueDateError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
+                    focusedBorderColor = if (isDueDateError) Color(0xFFD32F2F) else purpleAccent,
+                    errorBorderColor = Color(0xFFD32F2F),
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White
                 ),
                 singleLine = true
             )
+            if (isDueDateError) {
+                Text(
+                    text = "Due date is required",
+                    color = Color(0xFFD32F2F),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -416,10 +442,25 @@ fun TaskFormScreen(
             // 6. Save Task Button
             Button(
                 onClick = {
+                    var hasError = false
+                    if (titleText.isBlank()) {
+                        isTitleError = true
+                        hasError = true
+                    }
+                    if (subjectText.isBlank()) {
+                        isSubjectError = true
+                        hasError = true
+                    }
+                    if (dueDateText.isBlank()) {
+                        isDueDateError = true
+                        hasError = true
+                    }
+                    if (hasError) return@Button
+
                     val updatedTask = TaskItemUi(
-                        title = titleText.ifBlank { "Task" },
-                        subject = subjectText.ifBlank { "Mathematics" },
-                        dueDate = dueDateText.ifBlank { "May 28, 2025" },
+                        title = titleText.trim(),
+                        subject = subjectText.trim(),
+                        dueDate = dueDateText.trim(),
                         priority = selectedPriority,
                         isCompleted = initialTask?.isCompleted ?: false
                     )

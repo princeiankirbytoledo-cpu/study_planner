@@ -164,7 +164,8 @@ fun SubjectManagementScreen(
     subjects: List<SubjectItemUi> = emptyList(),
     onAddSubjectClick: () -> Unit = { },
     onSubjectClick: () -> Unit = { },
-    onDeleteSubject: (SubjectItemUi) -> Unit = { }
+    onDeleteSubject: (SubjectItemUi) -> Unit = { },
+    onHomeClick: () -> Unit = { }
 ) {
     val headerGray = Color(0xFF424242)
     val buttonGreen = Color(0xFF2E7D32)
@@ -189,7 +190,8 @@ fun SubjectManagementScreen(
             TopAppBar(
                 title = {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { onHomeClick() }
                     ) {
                         Box(
                             modifier = Modifier
@@ -288,6 +290,7 @@ fun SubjectFormScreen(
     // Form Field Values depending on Mode
     var nameText by remember { mutableStateOf(if (isEditMode) "Programming" else "") }
     var descriptionText by remember { mutableStateOf(if (isEditMode) "Coding and software development." else "") }
+    var isNameError by remember { mutableStateOf(false) }
 
     val charCount = "${descriptionText.length}/100"
     val screenTitle = if (isEditMode) "Edit Subject" else "Add Subject"
@@ -346,18 +349,34 @@ fun SubjectFormScreen(
             FormLabel(text = "Subject Name *")
             OutlinedTextField(
                 value = nameText,
-                onValueChange = { nameText = it },
+                onValueChange = {
+                    nameText = it
+                    if (it.isNotBlank()) {
+                        isNameError = false
+                    }
+                },
                 placeholder = { Text("Enter subject name", color = Color.Gray) },
+                isError = isNameError,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Color(0xFFD1C4E9),
-                    focusedBorderColor = purpleAccent,
+                    unfocusedBorderColor = if (isNameError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
+                    focusedBorderColor = if (isNameError) Color(0xFFD32F2F) else purpleAccent,
+                    errorBorderColor = Color(0xFFD32F2F),
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White
                 ),
                 singleLine = true
             )
+            if (isNameError) {
+                Text(
+                    text = "Subject name is required",
+                    color = Color(0xFFD32F2F),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -434,8 +453,12 @@ fun SubjectFormScreen(
             // 4. Save Subject Button
             Button(
                 onClick = {
+                    if (nameText.isBlank()) {
+                        isNameError = true
+                        return@Button
+                    }
                     val newSubject = SubjectItemUi(
-                        name = nameText.ifBlank { "New Subject" },
+                        name = nameText.trim(),
                         taskCount = 0,
                         icon = availableIcons[selectedIconIndex],
                         iconBackgroundColor = Color(0xFFF0E6FF),
