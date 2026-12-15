@@ -50,9 +50,9 @@ import java.util.Calendar
 private fun getGreetingMessage(): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     return when (hour) {
-        in 5..11 -> "Good morning, Prince Ian! 👋"
-        in 12..16 -> "Good afternoon, Prince Ian! 👋"
-        else -> "Good evening, Prince Ian! 👋"
+        in 5..11 -> "Good morning, Keep The Job Done!"
+        in 12..16 -> "Good afternoon, Keep The Job Done!"
+        else -> "Good evening, Keep The Job Done!"
     }
 }
 

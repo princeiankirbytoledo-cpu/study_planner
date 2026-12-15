@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.AlertDialog
@@ -54,17 +55,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Helper Composable for Form Labels
+ * Helper Composable for Form Labels (Renders required asterisk '*' in red)
  */
 @Composable
 fun FormLabel(text: String) {
-    Text(
-        text = text,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0D0D5C),
-        modifier = Modifier.padding(bottom = 6.dp)
-    )
+    if (text.endsWith("*")) {
+        val labelText = text.dropLast(1).trimEnd()
+        Row(modifier = Modifier.padding(bottom = 6.dp)) {
+            Text(
+                text = labelText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0D0D5C)
+            )
+            Text(
+                text = " *",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFD32F2F)
+            )
+        }
+    } else {
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF0D0D5C),
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+    }
 }
 
 /**
@@ -211,6 +230,7 @@ fun TaskFormScreen(
     initialTask: TaskItemUi? = null,
     defaultSubject: String? = null,
     availableSubjects: List<String> = listOf("Mathematics", "Science", "English", "Programming"),
+    enableSubjectDropdown: Boolean = (defaultSubject == null && !isEditMode),
     onBackClick: () -> Unit = { },
     onSaveTask: (TaskItemUi) -> Unit = { },
     onDeleteTask: () -> Unit = { }
@@ -247,6 +267,9 @@ fun TaskFormScreen(
     var isTitleError by remember { mutableStateOf(false) }
     var isSubjectError by remember { mutableStateOf(false) }
     var isDueDateError by remember { mutableStateOf(false) }
+
+    var isSubjectDropdownExpanded by remember { mutableStateOf(false) }
+    val subjectsList = if (availableSubjects.isNotEmpty()) availableSubjects else listOf("Mathematics", "Science", "English", "Programming")
 
     val charCount = "${notesText.length}/200"
     val screenTitle = if (isEditMode) "Edit Task" else "Add Task"
@@ -313,7 +336,7 @@ fun TaskFormScreen(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = if (isTitleError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
-                    focusedBorderColor = if (isTitleError) Color(0xFFD32F2F) else purpleAccent,
+                    focusedBorderColor = if (isTitleError) Color(0xFFD32F2F) else Color(0xFF757575),
                     errorBorderColor = Color(0xFFD32F2F),
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White
@@ -332,36 +355,86 @@ fun TaskFormScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 2. Subject Field (Text Input)
-            FormLabel(text = "Subject *")
-            OutlinedTextField(
-                value = subjectText,
-                onValueChange = {
-                    subjectText = it
-                    if (it.isNotBlank()) {
-                        isSubjectError = false
+            // 2. Subject Field (Dropdown when adding task via "+ Add Task", Static when pre-selected)
+            if (enableSubjectDropdown) {
+                FormLabel(text = "Subject *")
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = subjectText,
+                        onValueChange = { },
+                        placeholder = { Text("Select subject", color = Color.Gray) },
+                        isError = isSubjectError,
+                        trailingIcon = {
+                            IconButton(onClick = { isSubjectDropdownExpanded = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Select subject",
+                                    tint = darkNavy
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { isSubjectDropdownExpanded = true },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = if (isSubjectError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
+                            focusedBorderColor = if (isSubjectError) Color(0xFFD32F2F) else Color(0xFF757575),
+                            errorBorderColor = Color(0xFFD32F2F),
+                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = Color.White
+                        ),
+                        readOnly = true,
+                        singleLine = true
+                    )
+
+                    DropdownMenu(
+                        expanded = isSubjectDropdownExpanded,
+                        onDismissRequest = { isSubjectDropdownExpanded = false }
+                    ) {
+                        subjectsList.forEach { subj ->
+                            DropdownMenuItem(
+                                text = { Text(subj) },
+                                onClick = {
+                                    subjectText = subj
+                                    isSubjectError = false
+                                    isSubjectDropdownExpanded = false
+                                }
+                            )
+                        }
                     }
-                },
-                placeholder = { Text("Enter subject name (e.g. Mathematics)", color = Color.Gray) },
-                isError = isSubjectError,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = if (isSubjectError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
-                    focusedBorderColor = if (isSubjectError) Color(0xFFD32F2F) else purpleAccent,
-                    errorBorderColor = Color(0xFFD32F2F),
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White
-                ),
-                singleLine = true
-            )
-            if (isSubjectError) {
-                Text(
-                    text = "Subject is required",
-                    color = Color(0xFFD32F2F),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                }
+                if (isSubjectError) {
+                    Text(
+                        text = "Subject is required",
+                        color = Color(0xFFD32F2F),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                    )
+                }
+            } else {
+                FormLabel(text = "Subject")
+                OutlinedTextField(
+                    value = subjectText,
+                    onValueChange = { },
+                    readOnly = true,
+                    enabled = false,
+                    placeholder = { Text("Subject", color = Color.Gray) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        disabledBorderColor = Color(0xFFE0E0E0),
+                        disabledContainerColor = Color(0xFFF5F5F5),
+                        disabledTextColor = Color(0xFF424242),
+                        unfocusedBorderColor = Color(0xFFE0E0E0),
+                        focusedBorderColor = Color(0xFFE0E0E0),
+                        unfocusedContainerColor = Color(0xFFF5F5F5),
+                        focusedContainerColor = Color(0xFFF5F5F5),
+                        unfocusedTextColor = Color(0xFF424242),
+                        focusedTextColor = Color(0xFF424242)
+                    ),
+                    singleLine = true
                 )
             }
 
@@ -383,7 +456,7 @@ fun TaskFormScreen(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = if (isDueDateError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
-                    focusedBorderColor = if (isDueDateError) Color(0xFFD32F2F) else purpleAccent,
+                    focusedBorderColor = if (isDueDateError) Color(0xFFD32F2F) else Color(0xFF757575),
                     errorBorderColor = Color(0xFFD32F2F),
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White
@@ -423,7 +496,7 @@ fun TaskFormScreen(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = Color(0xFFD1C4E9),
-                    focusedBorderColor = purpleAccent,
+                    focusedBorderColor = Color(0xFF757575),
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White
                 )
@@ -447,7 +520,7 @@ fun TaskFormScreen(
                         isTitleError = true
                         hasError = true
                     }
-                    if (subjectText.isBlank()) {
+                    if (enableSubjectDropdown && subjectText.isBlank()) {
                         isSubjectError = true
                         hasError = true
                     }
@@ -459,7 +532,7 @@ fun TaskFormScreen(
 
                     val updatedTask = TaskItemUi(
                         title = titleText.trim(),
-                        subject = subjectText.trim(),
+                        subject = subjectText.ifBlank { "Mathematics" },
                         dueDate = dueDateText.trim(),
                         priority = selectedPriority,
                         isCompleted = initialTask?.isCompleted ?: false

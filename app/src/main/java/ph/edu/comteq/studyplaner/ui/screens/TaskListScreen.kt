@@ -303,24 +303,25 @@ private val defaultSampleSubjects = listOf(
 fun SubjectFilterCard(
     subjectName: String,
     icon: ImageVector,
+    iconBackgroundColor: Color = Color(0xFFF0E6FF),
+    iconTint: Color = Color(0xFF7C4DFF),
     taskCount: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val darkNavy = Color(0xFF0D0D5C)
-    val purpleAccent = Color(0xFF6552A3)
-    val lightPurple = Color(0xFFF0E6FF)
+    val selectedGrey = Color(0xFF616161)
 
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) purpleAccent else Color.White
+            containerColor = if (isSelected) selectedGrey else Color.White
         ),
         border = BorderStroke(
             width = if (isSelected) 2.dp else 1.dp,
-            color = if (isSelected) purpleAccent else Color(0xFFE0E0E0)
+            color = if (isSelected) Color(0xFF424242) else Color(0xFFE0E0E0)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
         onClick = onClick
@@ -333,7 +334,7 @@ fun SubjectFilterCard(
                 modifier = Modifier
                     .size(32.dp)
                     .background(
-                        color = if (isSelected) Color.White.copy(alpha = 0.25f) else lightPurple,
+                        color = if (isSelected) Color.White.copy(alpha = 0.25f) else iconBackgroundColor,
                         shape = RoundedCornerShape(10.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -341,7 +342,7 @@ fun SubjectFilterCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = subjectName,
-                    tint = if (isSelected) Color.White else purpleAccent,
+                    tint = if (isSelected) Color.White else iconTint,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -535,7 +536,7 @@ fun TaskListScreen(
                     shape = RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         unfocusedBorderColor = Color(0xFFD1C4E9),
-                        focusedBorderColor = purpleAccent,
+                        focusedBorderColor = Color(0xFF757575),
                         unfocusedContainerColor = Color.White,
                         focusedContainerColor = Color.White
                     ),
@@ -551,7 +552,7 @@ fun TaskListScreen(
                         .padding(vertical = 4.dp)
                 ) {
                     Text(
-                        text = "Filter by Subject",
+                        text = "Subject",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = darkNavy,
@@ -569,6 +570,8 @@ fun TaskListScreen(
                             SubjectFilterCard(
                                 subjectName = "All",
                                 icon = Icons.Default.Folder,
+                                iconBackgroundColor = Color(0xFFF0E6FF),
+                                iconTint = Color(0xFF7C4DFF),
                                 taskCount = tasks.size,
                                 isSelected = isAllSelected,
                                 onClick = {
@@ -586,6 +589,8 @@ fun TaskListScreen(
                             SubjectFilterCard(
                                 subjectName = subject.name,
                                 icon = subject.icon,
+                                iconBackgroundColor = subject.iconBackgroundColor,
+                                iconTint = subject.iconTint,
                                 taskCount = subjectTaskCount,
                                 isSelected = isSelected,
                                 onClick = {
@@ -608,6 +613,12 @@ fun TaskListScreen(
                 ) {
                     listOf("All", "Pending", "Completed").forEach { filterLabel ->
                         val isSelected = selectedStatusFilter == filterLabel
+                        val (selectedBg, selectedText) = when (filterLabel) {
+                            "Pending" -> Pair(Color(0xFFFFEBEE), Color(0xFFD32F2F))
+                            "Completed" -> Pair(Color(0xFFE8F5E9), Color(0xFF2E7D32))
+                            else -> Pair(Color(0xFF616161), Color.White)
+                        }
+
                         FilterChip(
                             selected = isSelected,
                             onClick = { selectedStatusFilter = filterLabel },
@@ -618,13 +629,19 @@ fun TaskListScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = purpleAccent,
-                                selectedLabelColor = Color.White,
-                                containerColor = Color(0xFFF3E5F5),
+                                selectedContainerColor = selectedBg,
+                                selectedLabelColor = selectedText,
+                                containerColor = Color(0xFFEEEEEE),
                                 labelColor = darkNavy
                             ),
-                            border = if (isSelected) null else FilterChipDefaults.filterChipBorder(
-                                borderColor = Color(0xFFE1BEE7),
+                            border = if (isSelected) {
+                                when (filterLabel) {
+                                    "Pending" -> FilterChipDefaults.filterChipBorder(borderColor = Color(0xFFEF9A9A), enabled = true, selected = true)
+                                    "Completed" -> FilterChipDefaults.filterChipBorder(borderColor = Color(0xFFA5D6A7), enabled = true, selected = true)
+                                    else -> null
+                                }
+                            } else FilterChipDefaults.filterChipBorder(
+                                borderColor = Color(0xFFE0E0E0),
                                 enabled = true,
                                 selected = false
                             ),

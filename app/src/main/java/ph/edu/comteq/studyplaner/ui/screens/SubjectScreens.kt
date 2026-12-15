@@ -361,7 +361,7 @@ fun SubjectFormScreen(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = if (isNameError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
-                    focusedBorderColor = if (isNameError) Color(0xFFD32F2F) else purpleAccent,
+                    focusedBorderColor = if (isNameError) Color(0xFFD32F2F) else Color(0xFF757575),
                     errorBorderColor = Color(0xFFD32F2F),
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White
@@ -397,13 +397,13 @@ fun SubjectFormScreen(
                         modifier = Modifier
                             .size(54.dp)
                             .background(
-                                color = if (isSelected) lightPurple else Color.White,
+                                color = if (isSelected) Color(0xFFE0E0E0) else Color.White,
                                 shape = RoundedCornerShape(12.dp)
                             )
                             .border(
                                 border = BorderStroke(
                                     width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) purpleAccent else Color(0xFFE0E0E0)
+                                    color = if (isSelected) Color(0xFF616161) else Color(0xFFE0E0E0)
                                 ),
                                 shape = RoundedCornerShape(12.dp)
                             )

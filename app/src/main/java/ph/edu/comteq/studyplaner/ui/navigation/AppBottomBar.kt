@@ -27,8 +27,6 @@ fun AppBottomBar(
     onItemClick: (String) -> Unit
 ) {
     val darkNavy = Color(0xFF0D0D5C)
-    val purpleAccent = Color(0xFF6552A3)
-    val lightPurple = Color(0xFFF0E6FF)
 
     val items = listOf(
         BottomNavItem(Routes.HOME, "Home", Icons.Default.Home),
@@ -58,9 +56,9 @@ fun AppBottomBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = purpleAccent,
-                    selectedTextColor = purpleAccent,
-                    indicatorColor = lightPurple,
+                    selectedIconColor = Color(0xFF212121),
+                    selectedTextColor = Color(0xFF212121),
+                    indicatorColor = Color(0xFFE0E0E0),
                     unselectedIconColor = darkNavy,
                     unselectedTextColor = darkNavy
                 )
