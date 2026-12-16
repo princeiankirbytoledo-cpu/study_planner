@@ -303,12 +303,12 @@ private val defaultSampleSubjects = listOf(
 fun SubjectFilterCard(
     subjectName: String,
     icon: ImageVector,
-    iconBackgroundColor: Color = Color(0xFFF0E6FF),
-    iconTint: Color = Color(0xFF7C4DFF),
     taskCount: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconBackgroundColor: Color = Color(0xFFF0E6FF),
+    iconTint: Color = Color(0xFF7C4DFF),
 ) {
     val darkNavy = Color(0xFF0D0D5C)
     val selectedGrey = Color(0xFF616161)
@@ -393,7 +393,6 @@ fun TaskListScreen(
 ) {
     val darkNavy = Color(0xFF0D0D5C)
     val headerGray = Color(0xFF424242)
-    val purpleAccent = Color(0xFF6552A3)
     val buttonGreen = Color(0xFF2E7D32)
     val backgroundColor = Color(0xFFF8F9FA)
 
@@ -404,7 +403,7 @@ fun TaskListScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatusFilter by remember { mutableStateOf("All") }
 
-    val displaySubjects = if (subjects.isNotEmpty()) subjects else defaultSampleSubjects
+    val displaySubjects = subjects.ifEmpty { defaultSampleSubjects }
 
     // Filter tasks by Subject + Search Query + Status Chip (All / Pending / Completed) and automatically sort High level tasks to top
     val displayedTasks = tasks

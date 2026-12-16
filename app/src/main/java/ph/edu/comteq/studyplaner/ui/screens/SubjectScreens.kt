@@ -53,6 +53,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,7 +72,7 @@ data class SubjectItemUi(
     val taskCount: Int,
     val icon: ImageVector,
     val iconBackgroundColor: Color,
-    val iconTint: Color
+    val iconTint: Color,
 )
 
 /**
@@ -83,7 +84,7 @@ fun ManageSubjectCard(
     subject: SubjectItemUi,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = { },
-    onOptionsClick: () -> Unit = { }
+    onOptionsClick: () -> Unit = { },
 ) {
     val darkNavy = Color(0xFF0D0D5C)
     val subtitleGray = Color(0xFF757575)
@@ -95,13 +96,13 @@ fun ManageSubjectCard(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        onClick = onClick
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // Rounded pastel icon box
             Box(
@@ -176,11 +177,10 @@ fun SubjectManagementScreen(
     if (subjectToDelete != null) {
         DeleteSubjectDialog(
             onDismissRequest = { subjectToDelete = null },
-            onConfirmDelete = {
-                subjectToDelete?.let { onDeleteSubject(it) }
-                subjectToDelete = null
-            }
-        )
+        ) {
+            subjectToDelete?.let { onDeleteSubject(it) }
+            subjectToDelete = null
+        }
     }
 
     Scaffold(
@@ -284,7 +284,6 @@ fun SubjectFormScreen(
 ) {
     val headerGray = Color(0xFF424242)
     val purpleAccent = Color(0xFF6552A3)
-    val lightPurple = Color(0xFFF0E6FF)
     val backgroundColor = Color(0xFFF8F9FA)
 
     // Form Field Values depending on Mode
@@ -308,7 +307,7 @@ fun SubjectFormScreen(
     )
 
     // In Edit mode, "Code" icon is selected (index 3). In Add mode, default first icon is selected (index 0).
-    var selectedIconIndex by remember { mutableStateOf(if (isEditMode) 3 else 0) }
+    var selectedIconIndex by remember { mutableIntStateOf(if (isEditMode) 3 else 0) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

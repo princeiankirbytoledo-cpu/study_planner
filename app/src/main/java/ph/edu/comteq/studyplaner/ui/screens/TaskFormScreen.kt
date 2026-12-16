@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.AlertDialog
@@ -28,6 +29,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +57,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Helper Composable for Form Labels (Renders required asterisk '*' in red)
@@ -66,13 +74,13 @@ fun FormLabel(text: String) {
                 text = labelText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0D0D5C)
+                color = Color(0xFF0D0D5C),
             )
             Text(
                 text = " *",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFD32F2F)
+                color = Color(0xFFD32F2F),
             )
         }
     } else {
@@ -81,7 +89,7 @@ fun FormLabel(text: String) {
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF0D0D5C),
-            modifier = Modifier.padding(bottom = 6.dp)
+            modifier = Modifier.padding(bottom = 6.dp),
         )
     }
 }
@@ -93,7 +101,7 @@ fun FormLabel(text: String) {
 fun PrioritySelector(
     modifier: Modifier = Modifier,
     selectedPriority: String = "High",
-    onPrioritySelected: (String) -> Unit = { }
+    onPrioritySelected: (String) -> Unit = { },
 ) {
     val priorities = listOf("Low", "Medium", "High")
     val selectedHigh = Color(0xFFD32F2F)
@@ -105,7 +113,7 @@ fun PrioritySelector(
 
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         priorities.forEach { priority ->
             val isSelected = priority.equals(selectedPriority, ignoreCase = true)
@@ -121,23 +129,23 @@ fun PrioritySelector(
                     .height(44.dp)
                     .background(
                         color = if (isSelected) selectedBg else unselectedBg,
-                        shape = RoundedCornerShape(22.dp)
+                        shape = RoundedCornerShape(22.dp),
                     )
                     .border(
                         border = BorderStroke(
                             width = 1.dp,
-                            color = if (isSelected) selectedBg else unselectedBorder
+                            color = if (isSelected) selectedBg else unselectedBorder,
                         ),
-                        shape = RoundedCornerShape(22.dp)
+                        shape = RoundedCornerShape(22.dp),
                     )
                     .clickable { onPrioritySelected(priority) },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = priority,
                     color = if (isSelected) Color.White else darkNavy,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
                 )
             }
         }
@@ -153,24 +161,24 @@ fun TipCard(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF0E6FF)),
-        border = BorderStroke(1.dp, Color(0xFFE1BEE7))
+        border = BorderStroke(1.dp, Color(0xFFE1BEE7)),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Default.Lightbulb,
                 contentDescription = "Tip",
                 tint = Color(0xFF6552A3),
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = "Tip: Add a due date and priority to stay organized.",
                 fontSize = 13.sp,
                 color = Color(0xFF0D0D5C),
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
         }
     }
@@ -183,7 +191,7 @@ fun TipCard(modifier: Modifier = Modifier) {
 fun DeleteConfirmationDialog(
     modifier: Modifier = Modifier,
     onDismissRequest: () -> Unit = { },
-    onConfirmDelete: () -> Unit = { }
+    onConfirmDelete: () -> Unit = { },
 ) {
     AlertDialog(
         modifier = modifier,
@@ -192,19 +200,19 @@ fun DeleteConfirmationDialog(
             Text(
                 text = "Delete Task?",
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0D0D5C)
+                color = Color(0xFF0D0D5C),
             )
         },
         text = {
             Text(
                 text = "This action cannot be undone.",
-                color = Color.Gray
+                color = Color.Gray,
             )
         },
         confirmButton = {
             Button(
                 onClick = onConfirmDelete,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
             ) {
                 Text("Delete", color = Color.White)
             }
@@ -215,7 +223,7 @@ fun DeleteConfirmationDialog(
             }
         },
         containerColor = Color.White,
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
     )
 }
 
@@ -230,18 +238,18 @@ fun TaskFormScreen(
     initialTask: TaskItemUi? = null,
     defaultSubject: String? = null,
     availableSubjects: List<String> = listOf("Mathematics", "Science", "English", "Programming"),
-    enableSubjectDropdown: Boolean = (defaultSubject == null && !isEditMode),
+    enableSubjectDropdown: Boolean = ((defaultSubject == null) && !isEditMode),
     onBackClick: () -> Unit = { },
     onSaveTask: (TaskItemUi) -> Unit = { },
-    onDeleteTask: () -> Unit = { }
+    onDeleteTask: () -> Unit = { },
 ) {
     val darkNavy = Color(0xFF0D0D5C)
     val headerGray = Color(0xFF424242)
-    val purpleAccent = Color(0xFF6552A3)
     val backgroundColor = Color(0xFFF8F9FA)
 
     // Delete dialog visibility state
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     // Interactive Form Field States initialized from initialTask or defaultSubject
     var titleText by remember(initialTask, isEditMode) {
@@ -252,7 +260,7 @@ fun TaskFormScreen(
             initialTask?.subject
                 ?: if (!defaultSubject.isNullOrBlank()) defaultSubject
                 else if (isEditMode) "Programming"
-                else availableSubjects.firstOrNull() ?: "Mathematics"
+                else availableSubjects.firstOrNull() ?: "Mathematics",
         )
     }
     var dueDateText by remember(initialTask, isEditMode) {
@@ -269,7 +277,7 @@ fun TaskFormScreen(
     var isDueDateError by remember { mutableStateOf(false) }
 
     var isSubjectDropdownExpanded by remember { mutableStateOf(false) }
-    val subjectsList = if (availableSubjects.isNotEmpty()) availableSubjects else listOf("Mathematics", "Science", "English", "Programming")
+    val subjectsList = availableSubjects.ifEmpty { listOf("Mathematics", "Science", "English", "Programming") }
 
     val charCount = "${notesText.length}/200"
     val screenTitle = if (isEditMode) "Edit Task" else "Add Task"
@@ -277,12 +285,41 @@ fun TaskFormScreen(
     if (showDeleteDialog) {
         DeleteConfirmationDialog(
             onDismissRequest = { showDeleteDialog = false },
-            onConfirmDelete = {
-                showDeleteDialog = false
-                onDeleteTask()
-                onBackClick()
+        ) {
+            showDeleteDialog = false
+            onDeleteTask()
+            onBackClick()
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val formatter = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                            }
+                            dueDateText = formatter.format(Date(millis))
+                            isDueDateError = false
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("OK", color = Color(0xFF6552A3), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel", color = Color(0xFF0D0D5C))
+                }
             }
-        )
+        ) {
+            DatePicker(state = datePickerState)
+        }
     }
 
     Scaffold(
@@ -440,19 +477,26 @@ fun TaskFormScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3. Due Date Field (Text input)
+            // 3. Due Date Field (Calendar Date Picker)
             FormLabel(text = "Due Date *")
             OutlinedTextField(
                 value = dueDateText,
-                onValueChange = {
-                    dueDateText = it
-                    if (it.isNotBlank()) {
-                        isDueDateError = false
+                onValueChange = { },
+                readOnly = true,
+                placeholder = { Text("Select due date", color = Color.Gray) },
+                isError = isDueDateError,
+                trailingIcon = {
+                    IconButton(onClick = { showDatePicker = true }) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarToday,
+                            contentDescription = "Select Due Date",
+                            tint = darkNavy
+                        )
                     }
                 },
-                placeholder = { Text("Enter due date (e.g. May 24, 2025)", color = Color.Gray) },
-                isError = isDueDateError,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDatePicker = true },
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = if (isDueDateError) Color(0xFFD32F2F) else Color(0xFFD1C4E9),
@@ -478,9 +522,8 @@ fun TaskFormScreen(
             // 4. Priority Chips Row
             FormLabel(text = "Priority *")
             PrioritySelector(
-                selectedPriority = selectedPriority,
-                onPrioritySelected = { selectedPriority = it }
-            )
+                selectedPriority = selectedPriority
+            ) { selectedPriority = it }
 
             Spacer(modifier = Modifier.height(16.dp))
 
