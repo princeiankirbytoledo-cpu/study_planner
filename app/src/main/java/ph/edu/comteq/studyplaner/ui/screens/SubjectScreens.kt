@@ -110,7 +110,7 @@ fun ManageSubjectCard(
                     .size(48.dp)
                     .background(
                         color = subject.iconBackgroundColor,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
                     ),
                 contentAlignment = Alignment.Center
             ) {
